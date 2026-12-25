@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy New Year</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Nunito:wght@600&display=swap" rel="stylesheet">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid; place-items: center; text-align: center;
+    background: radial-gradient(circle at 50% 40%, #3b2a72, #141a45 70%);
+    color: #ffe9a6; font-family: 'Nunito', system-ui, sans-serif;
+  }
+  p { font-family: 'Dancing Script', cursive; font-size: clamp(28px, 8vw, 56px); margin: 0; }
+</style>
+</head>
+<body>
+<p>Opening your wish…</p>
+<script>
+  (function () {
+    var parts = location.pathname.split('/').filter(Boolean);
+    var last = parts[parts.length - 1] || '';
+    var base = location.pathname.replace(/[^/]*$/, '');
+    var code = /^[0-9a-zA-Z]{2,80}$/.test(last) && !/\./.test(last) ? last : '';
+    location.replace(base + (code ? '#' + code : ''));
+  }());
+</script>
+</body>
+</html>
