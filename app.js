@@ -76,7 +76,6 @@
   }
 
   /* ---------- elements ---------- */
-  var stage = document.getElementById('stage');
   var scene = document.getElementById('scene');
   var inside = document.getElementById('inside');
   var wish = document.getElementById('wish');
@@ -144,6 +143,132 @@
     });
   }());
 
+  /* ---------- sound ---------- */
+  var AudioCtor = window.AudioContext || window.webkitAudioContext;
+  var audioCtx = null;
+
+  function getAudio() {
+    if (!AudioCtor) return null;
+    if (!audioCtx) {
+      try { audioCtx = new AudioCtor(); } catch (e) { return null; }
+    }
+    if (audioCtx.state === 'suspended') {
+      try { audioCtx.resume(); } catch (e) { /* ignore */ }
+    }
+    return audioCtx;
+  }
+
+  function isRunning(ctx) {
+    return ctx && ctx.state === 'running';
+  }
+
+  var soundReady = false;
+
+  /* the browser needs one tap before it lets a page make sound */
+  function unlockAudio() {
+    var ctx = getAudio();
+    if (!ctx) return;
+    if (isRunning(ctx)) { soundReady = true; return; }
+    ctx.resume().then(function () {
+      soundReady = isRunning(ctx);
+    }).catch(function () { /* ignore */ });
+  }
+
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (type) {
+    window.addEventListener(type, unlockAudio, { passive: true });
+  });
+
+  function noise(ctx, seconds) {
+    var length = Math.floor(ctx.sampleRate * seconds);
+    var buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < length; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+    }
+    return buffer;
+  }
+
+  /* heavy thud when the box hits the snow */
+  function playThud() {
+    var ctx = soundReady ? getAudio() : null;
+    if (!isRunning(ctx)) return;
+    var t = ctx.currentTime;
+
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(170, t);
+    osc.frequency.exponentialRampToValueAtTime(44, t + 0.3);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.85, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.55);
+
+    var src = ctx.createBufferSource();
+    src.buffer = noise(ctx, 0.4);
+    var filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1600, t);
+    filter.frequency.exponentialRampToValueAtTime(240, t + 0.35);
+    var nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.34, t);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    src.connect(filter).connect(nGain).connect(ctx.destination);
+    src.start(t);
+    src.stop(t + 0.45);
+  }
+
+  /* bright pop and shimmer when the fox opens the box */
+  function playOpen() {
+    var ctx = soundReady ? getAudio() : null;
+    if (!isRunning(ctx)) return;
+    var t = ctx.currentTime;
+
+    // lid pop
+    var pop = ctx.createOscillator();
+    var popGain = ctx.createGain();
+    pop.type = 'triangle';
+    pop.frequency.setValueAtTime(520, t);
+    pop.frequency.exponentialRampToValueAtTime(1500, t + 0.12);
+    popGain.gain.setValueAtTime(0.0001, t);
+    popGain.gain.exponentialRampToValueAtTime(0.5, t + 0.01);
+    popGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    pop.connect(popGain).connect(ctx.destination);
+    pop.start(t);
+    pop.stop(t + 0.3);
+
+    // airy whoosh
+    var src = ctx.createBufferSource();
+    src.buffer = noise(ctx, 0.5);
+    var filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(500, t);
+    filter.frequency.exponentialRampToValueAtTime(3200, t + 0.4);
+    var nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.0001, t);
+    nGain.gain.exponentialRampToValueAtTime(0.22, t + 0.12);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    src.connect(filter).connect(nGain).connect(ctx.destination);
+    src.start(t);
+    src.stop(t + 0.5);
+
+    // magic shimmer
+    [1046.5, 1318.5, 1568, 2093].forEach(function (freq, index) {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t + index * 0.06);
+      gain.gain.setValueAtTime(0.0001, t + index * 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.13, t + index * 0.06 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + index * 0.06 + 1.1);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t + index * 0.06);
+      osc.stop(t + index * 0.06 + 1.2);
+    });
+  }
+
   /* ---------- the little movie ---------- */
   var timers = [];
 
@@ -151,12 +276,14 @@
     timers.push(setTimeout(fn, ms));
   }
 
-  /* put the camera origin on the gift box, whatever the screen size is */
+  /* put the camera origin on the box mouth, whatever the screen size is */
+  var boxMouth = document.querySelector('.box-mouth');
+
   function setCameraOrigin() {
-    var rect = gift.getBoundingClientRect();
+    var rect = boxMouth.getBoundingClientRect();
     if (!rect.width) return;
     var x = ((rect.left + rect.width / 2) / window.innerWidth) * 100;
-    var y = ((rect.top + rect.height * 0.45) / window.innerHeight) * 100;
+    var y = ((rect.top + rect.height / 2) / window.innerHeight) * 100;
     document.documentElement.style.setProperty('--cam-x', x.toFixed(2) + '%');
     document.documentElement.style.setProperty('--cam-y', y.toFixed(2) + '%');
   }
@@ -164,8 +291,23 @@
   setCameraOrigin();
   window.addEventListener('resize', setCameraOrigin);
 
+  function reset() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    gift.classList.remove('drop', 'land', 'open');
+    lid.classList.remove('fly');
+    fox.classList.remove('enter', 'open');
+    sparkles.classList.remove('on');
+    scene.classList.remove('dive', 'plunge');
+    inside.classList.remove('dive');
+    wish.classList.remove('revealed');
+    ctaRow.classList.remove('show');
+    void gift.offsetWidth; // make the browser forget the old animations
+  }
+
   function play() {
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    reset();
 
     if (reduce) {
       wish.classList.add('revealed');
@@ -176,37 +318,43 @@
     setCameraOrigin();
     gift.classList.add('drop');
 
-    later(1700, function () {
+    later(1500, function () {
       gift.classList.remove('drop');
       gift.classList.add('land');
+      playThud();
     });
 
-    later(2200, function () { fox.classList.add('enter'); });
+    later(1900, function () { fox.classList.add('enter'); });
 
-    later(4000, function () {
+    later(3500, function () {
       fox.classList.add('open');
       gift.classList.add('open');
+    });
+
+    later(4100, function () {
       lid.classList.add('fly');
       sparkles.classList.add('on');
+      playOpen();
     });
 
-    later(4700, function () {
+    // camera: a short lean, then a fast plunge into the box
+    later(4900, function () {
       setCameraOrigin();
       scene.classList.add('dive');
-      inside.classList.add('dive');
     });
 
-    later(5600, function () { wish.classList.add('revealed'); });
+    later(5250, function () { scene.classList.add('plunge'); });
 
-    later(6800, function () { ctaRow.classList.add('show'); });
+    // the dark box mouth fills the screen, then the wish room fades in
+    later(5900, function () { inside.classList.add('dive'); });
+
+    later(6450, function () { wish.classList.add('revealed'); });
+
+    later(8200, function () { ctaRow.classList.add('show'); });
   }
 
   /* ---------- link building ---------- */
   function baseUrl() {
-    if (/github\.io$/i.test(location.hostname)) {
-      var path = location.pathname.replace(/[^/]*$/, '');
-      return location.origin + path;
-    }
     return location.origin + location.pathname.replace(/[^/]*$/, '');
   }
 
@@ -285,6 +433,10 @@
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
       done(ok);
     }
+  });
+
+  document.getElementById('replayBtn').addEventListener('click', function () {
+    play();
   });
 
   play();
