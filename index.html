@@ -72,6 +72,9 @@
           <stop offset="0%" stop-color="#fffdf8"/>
           <stop offset="100%" stop-color="#ffe7d2"/>
         </linearGradient>
+        <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="18"/>
+        </filter>
       </defs>
 
       <!-- sky -->
@@ -155,7 +158,7 @@
         <!-- light from inside the box -->
         <g class="box-beam">
           <path d="M-96 -170 L96 -170 L210 -560 L-210 -560 Z" fill="url(#beam)"/>
-          <ellipse cx="0" cy="-182" rx="150" ry="64" fill="url(#boxGlow)" opacity=".9"/>
+          <ellipse cx="0" cy="-178" rx="126" ry="42" fill="url(#boxGlow)" opacity=".45" filter="url(#softGlow)"/>
         </g>
         <g class="gift-body-group">
           <g class="gift-body">
@@ -172,7 +175,7 @@
             <rect x="-18" y="-206" width="36" height="46" fill="#ffd166"/>
             <path d="M-6 -206 C -34 -252 -84 -246 -78 -216 C -74 -196 -34 -202 -6 -206 Z" fill="#ffd166"/>
             <path d="M6 -206 C 34 -252 84 -246 78 -216 C 74 -196 34 -202 6 -206 Z" fill="#ffd166"/>
-            <circle cx="0" cy="-210" r="12" fill="#ffe8a6"/>
+            <path d="M-15 -211 C -15 -224 -5 -228 0 -220 C 5 -228 15 -224 15 -211 C 15 -199 5 -195 0 -203 C -5 -195 -15 -199 -15 -211 Z" fill="#ffe8a6"/>
           </g>
         </g>
       </g>
@@ -266,10 +269,12 @@
 
   <div class="inside" id="inside">
     <div class="inside-glow"></div>
+    <div class="wish-fireworks" id="wishFireworks" aria-hidden="true"></div>
     <div class="wish" id="wish">
       <div class="wish-draw">
-        <h1 class="wish-title" id="wishTitle">Happy New Year</h1>
-        <span class="pen-tip" aria-hidden="true"></span>
+        <div class="wish-ink" id="wishInk">
+          <h1 class="wish-title" id="wishTitle">Happy New Year</h1>
+        </div>
       </div>
       <p class="wish-from" id="wishFrom" hidden>from <span id="fromName"></span></p>
     </div>
