@@ -269,6 +269,100 @@
     });
   }
 
+  /* soft chime when the wish starts to be written */
+  function playWish() {
+    var ctx = soundReady ? getAudio() : null;
+    if (!isRunning(ctx)) return;
+    var t = ctx.currentTime;
+    [392, 523.25, 659.25, 783.99, 1046.5].forEach(function (freq, index) {
+      var start = t + index * 0.11;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.16, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.4);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 1.5);
+    });
+  }
+
+  /* a firework pop and a short crackle */
+  function playFirework() {
+    var ctx = soundReady ? getAudio() : null;
+    if (!isRunning(ctx)) return;
+    var t = ctx.currentTime + Math.random() * 0.08;
+
+    var boom = ctx.createOscillator();
+    var boomGain = ctx.createGain();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(210, t);
+    boom.frequency.exponentialRampToValueAtTime(58, t + 0.26);
+    boomGain.gain.setValueAtTime(0.0001, t);
+    boomGain.gain.exponentialRampToValueAtTime(0.22, t + 0.008);
+    boomGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    boom.connect(boomGain).connect(ctx.destination);
+    boom.start(t);
+    boom.stop(t + 0.42);
+
+    var src = ctx.createBufferSource();
+    src.buffer = noise(ctx, 0.75);
+    var band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.setValueAtTime(2600, t);
+    band.frequency.exponentialRampToValueAtTime(1400, t + 0.6);
+    band.Q.value = 1.1;
+    var crackle = ctx.createGain();
+    crackle.gain.setValueAtTime(0.0001, t);
+    crackle.gain.exponentialRampToValueAtTime(0.13, t + 0.03);
+    crackle.gain.exponentialRampToValueAtTime(0.0001, t + 0.72);
+    src.connect(band).connect(crackle).connect(ctx.destination);
+    src.start(t);
+    src.stop(t + 0.75);
+  }
+
+  /* ---------- fireworks on the wish screen ---------- */
+  var wishFireworks = document.getElementById('wishFireworks');
+  var fireworksMade = false;
+  var fireTimer = null;
+  var WISH_COLORS = ['#ffd166', '#ff9db1', '#9fe3ff', '#c6a4ff', '#ffffff', '#a8ffd0'];
+
+  function makeWishFireworks() {
+    if (fireworksMade || !wishFireworks) return;
+    fireworksMade = true;
+    var fragment = document.createDocumentFragment();
+    for (var b = 0; b < 8; b++) {
+      var burst = document.createElement('div');
+      burst.className = 'wburst';
+      burst.style.left = (6 + Math.random() * 88).toFixed(1) + '%';
+      burst.style.top = (10 + Math.random() * 66).toFixed(1) + '%';
+      burst.style.color = WISH_COLORS[b % WISH_COLORS.length];
+      burst.style.setProperty('--delay', (b * 0.42 + Math.random() * 0.35).toFixed(2) + 's');
+
+      var count = 12 + Math.floor(Math.random() * 6);
+      var reach = 100 + Math.random() * 90;
+      for (var i = 0; i < count; i++) {
+        var spark = document.createElement('i');
+        spark.className = 'spark';
+        spark.style.setProperty('--a', (i * (360 / count) + Math.random() * 7).toFixed(1) + 'deg');
+        spark.style.setProperty('--r', (reach * (0.7 + Math.random() * 0.5)).toFixed(0) + 'px');
+        burst.appendChild(spark);
+      }
+      fragment.appendChild(burst);
+    }
+    wishFireworks.appendChild(fragment);
+  }
+
+  function startWishShow() {
+    makeWishFireworks();
+    wish.classList.add('revealed');
+    playWish();
+    if (fireTimer) clearInterval(fireTimer);
+    fireTimer = setInterval(playFirework, 1500);
+  }
+
   /* ---------- the little movie ---------- */
   var timers = [];
 
@@ -302,6 +396,7 @@
     inside.classList.remove('dive');
     wish.classList.remove('revealed');
     ctaRow.classList.remove('show');
+    if (fireTimer) { clearInterval(fireTimer); fireTimer = null; }
     void gift.offsetWidth; // make the browser forget the old animations
   }
 
@@ -348,7 +443,7 @@
     // the dark box mouth fills the screen, then the wish room fades in
     later(5900, function () { inside.classList.add('dive'); });
 
-    later(6450, function () { wish.classList.add('revealed'); });
+    later(6450, startWishShow);
 
     later(8200, function () { ctaRow.classList.add('show'); });
   }
