@@ -80,7 +80,6 @@
   var world = document.getElementById('world');
   var gate = document.getElementById('gate');
   var soundBtn = document.getElementById('soundBtn');
-  var soundLabel = document.getElementById('soundLabel');
   var inside = document.getElementById('inside');
   var wish = document.getElementById('wish');
   var wishFrom = document.getElementById('wishFrom');
@@ -200,17 +199,14 @@
       soundBtn.setAttribute('data-state', 'off');
       soundBtn.setAttribute('aria-pressed', 'true');
       soundBtn.setAttribute('aria-label', 'Turn sound on');
-      if (soundLabel) soundLabel.textContent = 'Sound off';
     } else if (isRunning(audioCtx)) {
       soundBtn.setAttribute('data-state', 'on');
       soundBtn.setAttribute('aria-pressed', 'false');
       soundBtn.setAttribute('aria-label', 'Turn sound off');
-      if (soundLabel) soundLabel.textContent = 'Sound on';
     } else {
       soundBtn.setAttribute('data-state', 'tap');
       soundBtn.setAttribute('aria-pressed', 'false');
       soundBtn.setAttribute('aria-label', 'Enable sound');
-      if (soundLabel) soundLabel.textContent = 'Tap for sound';
     }
   }
 
@@ -1312,10 +1308,8 @@
 
   if (gate) gate.addEventListener('click', startFromGate);
 
-  /* a link with a name plays at once; the plain page asks for a click first */
-  if (recipient) {
-    play();
-  } else if (gate) {
+  /* the gate is always there, so the show starts from a real click or tap */
+  if (gate) {
     gate.hidden = false;
   } else {
     play();

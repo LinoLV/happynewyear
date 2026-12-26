@@ -164,9 +164,6 @@ html, body {
   justify-content: center;
 }
 
-.sound-btn[data-state="on"] .sound-label,
-.sound-btn[data-state="off"] .sound-label { display: none; }
-
 .sound-btn[data-state="off"] {
   color: rgba(226, 232, 248, .72);
   border-color: rgba(198, 214, 245, .3);
