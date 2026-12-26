@@ -69,50 +69,49 @@ html, body {
   box-shadow: 0 2px 6px rgba(90, 50, 0, .35);
 }
 
-/* ---------- sound hint ---------- */
-.sound-hint {
-  position: fixed;
-  top: max(14px, 2.2vh);
-  right: max(14px, 2.2vw);
-  z-index: 40;
-  font-family: 'Nunito', system-ui, sans-serif;
-  font-weight: 800;
-  font-size: clamp(12px, 1.3vw, 14px);
-  color: #ffe9b8;
-  border: 1px solid rgba(255, 225, 160, .55);
-  border-radius: 999px;
-  padding: 9px 16px;
-  background: rgba(14, 19, 40, .62);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, .35);
-  cursor: pointer;
-}
-
-.sound-hint[hidden] { display: none; }
-
 /* ---------- landscape scene ---------- */
 .scene {
+  transform-origin: var(--cam-x, 50%) var(--cam-y, 72%);
   position: absolute;
   inset: 0;
-  transform-origin: var(--cam-x, 50%) var(--cam-y, 72%);
-  will-change: transform, filter;
-  transition: transform .55s cubic-bezier(.35, .02, .7, .5), filter .6s ease-in;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform .55s cubic-bezier(.35, .02, .7, .5);
 }
 
 /* first, a small lean towards the box */
 .scene.dive {
-  transform: scale(1.55);
-  filter: brightness(1.04);
-  transition: transform .5s cubic-bezier(.3, .5, .5, 1);
+  transform: translate3d(0, 0, 0) scale(1.5);
+  transition: transform .55s cubic-bezier(.32, .06, .68, .4);
 }
 
 /* then a fast plunge through the box mouth */
 .scene.plunge {
-  transform: scale(14) rotate(1.2deg);
-  filter: brightness(1.35) saturate(1.1) blur(2px);
-  transition: transform 1.15s cubic-bezier(.5, 0, .88, .32), filter 1.15s ease-in;
+  transform: translate3d(0, 0, 0) scale(13);
+  transition: transform 1.2s cubic-bezier(.55, 0, .85, .32);
 }
+
+/* snow and sky fireworks are hidden while the camera moves fast */
+.scene.dive .snow,
+.scene.dive .fireworks {
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+
+/* a dark mask that covers the scene while it rushes into the box */
+.dive-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--cam-x, 50%) var(--cam-y, 72%),
+    #2a1208 0%, #0d0a18 55%, #070a18 100%);
+  transition: opacity 1s ease-in;
+}
+
+.scene.plunge ~ .dive-shade { opacity: 1; }
 
 .art {
   position: absolute;
@@ -254,25 +253,6 @@ html, body {
 #gift .box-mouth { opacity: 0; transition: opacity .2s ease; }
 #gift.open .box-mouth { opacity: 1; }
 
-#gift .box-inner-glow { transition: opacity .55s ease; }
-#gift.open .box-inner-glow { opacity: 1; }
-
-.box-beam {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-}
-
-#gift.open .box-beam {
-  animation: beamUp 1.1s cubic-bezier(.2, .7, .3, 1) forwards;
-}
-
-@keyframes beamUp {
-  0% { opacity: 0; transform: scaleY(.15) scaleX(.6); }
-  30% { opacity: 1; }
-  100% { opacity: .85; transform: scaleY(1) scaleX(1); }
-}
-
 #lid.fly {
   animation: lidFly 950ms cubic-bezier(.15, .8, .35, 1) forwards;
   transform-box: fill-box;
@@ -410,10 +390,6 @@ html, body {
   position: relative;
   display: inline-block;
   max-width: 100%;
-  filter:
-    drop-shadow(0 2px 0 rgba(60, 28, 2, .9))
-    drop-shadow(0 10px 24px rgba(255, 170, 50, .35))
-    drop-shadow(0 0 42px rgba(255, 205, 100, .35));
 }
 
 /* ---------- the wish, drawn from left to right ---------- */
@@ -425,14 +401,12 @@ html, body {
   line-height: 1.04;
   letter-spacing: .01em;
   padding: 0 .08em .12em;
-  background-image: linear-gradient(100deg,
-    #b9770f 0%, var(--gold-2) 14%, #fff7cf 34%, var(--gold-1) 46%,
-    var(--gold-2) 62%, #ffcf6b 80%, #e8a33d 100%);
-  background-size: 220% 100%;
-  background-position: 12% 50%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #ffd166;
+  -webkit-text-fill-color: currentColor;
+  text-shadow:
+    0 2px 0 #94590c,
+    0 8px 20px rgba(255, 170, 50, .42),
+    0 0 44px rgba(255, 205, 100, .32);
 }
 
 .wish-from {
@@ -448,36 +422,27 @@ html, body {
   transform: translateY(18px);
 }
 
-/* the ink is hidden at first, then a wipe writes it from left to right */
-.wish-ink {
-  display: block;
-  clip-path: inset(-40% 100% -40% 0);
+/* the ink is hidden at first, then the letters are written one by one */
+.wish-ink { display: block; }
+
+.wish-title .wl {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(.14em);
 }
 
-.wish.revealed .wish-ink {
-  animation: drawInk 2.6s cubic-bezier(.45, .03, .3, 1) forwards;
+.wish.revealed .wish-title .wl {
+  animation: inkIn .5s cubic-bezier(.25, .7, .35, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 70ms + 120ms);
 }
 
-.wish.revealed .wish-title {
-  animation: shineTitle 3.6s ease-in-out 2.6s infinite alternate;
+@keyframes inkIn {
+  from { opacity: 0; transform: translateY(.14em); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .wish.revealed .wish-from {
-  animation: fromIn .9s ease-out 2.2s forwards;
-}
-
-@keyframes drawInk {
-  0% { clip-path: inset(-40% 100% -40% 0); }
-  12% { clip-path: inset(-40% 84% -40% 0); }
-  34% { clip-path: inset(-40% 61% -40% 0); }
-  58% { clip-path: inset(-40% 33% -40% 0); }
-  78% { clip-path: inset(-40% 11% -40% 0); }
-  100% { clip-path: inset(-40% -6% -40% 0); }
-}
-
-@keyframes shineTitle {
-  0% { background-position: 8% 50%; }
-  100% { background-position: 92% 50%; }
+  animation: fromIn .9s ease-out 1.5s forwards;
 }
 
 @keyframes fromIn {
@@ -693,9 +658,10 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .scene, .inside, .wish-title, .wish-from, .wish-ink,
   .cta-row, .inside-glow, .cloud, .stars circle, .snow i, .burst i,
+  .wish-title .wl, .wish-fireworks,
   .leg-back, .leg-front, .leg-far-back, .leg-far-front, .tail, .arm,
   .sparkles.on .sp, .fox.open, #gift.drop, #gift.land .gift-body-group,
-  .box-beam, #lid.fly {
+  #lid.fly, .dive-shade {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
