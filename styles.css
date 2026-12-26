@@ -502,9 +502,9 @@ html, body {
 .wish-from {
   margin: clamp(10px, 2vw, 24px) 0 0;
   font-family: 'Dancing Script', 'Brush Script MT', cursive;
-  font-weight: 600;
-  font-size: clamp(24px, 4.6vw, 60px);
-  color: #fff0c9;
+  font-weight: 700;
+  font-size: clamp(30px, 5.8vw, 76px);
+  color: #72EFDD;
   letter-spacing: .02em;
   text-shadow: 0 2px 0 rgba(60, 28, 2, .85), 0 0 26px rgba(255, 196, 86, .45);
   overflow-wrap: anywhere;
