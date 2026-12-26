@@ -18,6 +18,19 @@
   <span>More games</span>
 </a>
 
+<button class="sound-btn" id="soundBtn" type="button" aria-label="Enable sound" aria-pressed="false" data-state="tap">
+  <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+    <path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    <path class="wave" d="M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>
+  <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+    <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>
+  <span class="sound-label" id="soundLabel">Tap for sound</span>
+</button>
+
 <div class="stage" id="stage">
 
   <div class="scene" id="scene">
@@ -88,14 +101,19 @@
         <circle cx="1330" cy="150" r="3.6"/><circle cx="1460" cy="90" r="2.6"/>
         <circle cx="860" cy="200" r="2.4"/><circle cx="120" cy="260" r="2.2"/>
         <circle cx="1520" cy="240" r="2.4"/><circle cx="420" cy="230" r="2.2"/>
+        <circle cx="640" cy="175" r="2.8"/><circle cx="770" cy="135" r="2.2"/>
+        <circle cx="920" cy="265" r="2.6"/><circle cx="680" cy="320" r="2.1"/>
+        <circle cx="950" cy="360" r="2.3"/><circle cx="615" cy="95" r="2.5"/>
       </g>
 
       <!-- moon -->
-      <circle cx="1230" cy="180" r="170" fill="url(#moonGlow)"/>
-      <circle cx="1230" cy="180" r="62" fill="#fff4cf"/>
-      <circle cx="1206" cy="160" r="10" fill="#f0e1b4"/>
-      <circle cx="1252" cy="196" r="7" fill="#f0e1b4"/>
-      <circle cx="1244" cy="152" r="5" fill="#f0e1b4"/>
+      <g class="moon-wrap">
+        <circle cx="1230" cy="180" r="170" fill="url(#moonGlow)"/>
+        <circle cx="1230" cy="180" r="62" fill="#fff4cf"/>
+        <circle cx="1206" cy="160" r="10" fill="#f0e1b4"/>
+        <circle cx="1252" cy="196" r="7" fill="#f0e1b4"/>
+        <circle cx="1244" cy="152" r="5" fill="#f0e1b4"/>
+      </g>
 
       <!-- clouds -->
       <g class="clouds" fill="#f4eaff" opacity=".55">
@@ -112,13 +130,21 @@
           <ellipse cx="1420" cy="400" rx="64" ry="26"/>
           <ellipse cx="1374" cy="386" rx="42" ry="22"/>
         </g>
+        <g class="cloud c4" opacity=".68">
+          <ellipse cx="735" cy="295" rx="62" ry="24"/>
+          <ellipse cx="776" cy="278" rx="42" ry="21"/>
+          <ellipse cx="696" cy="284" rx="34" ry="18"/>
+        </g>
       </g>
 
-      <!-- hills -->
-      <path d="M0 640 Q 220 500 460 610 T 900 600 Q 1180 520 1420 615 T 1600 600 L1600 900 L0 900 Z" fill="url(#hillFar)"/>
-      <path d="M0 700 Q 260 590 520 690 T 1040 668 Q 1320 600 1600 690 L1600 900 L0 900 Z" fill="#241b45"/>
+      <!-- camera world (pans horizontally on narrow/mobile screens to follow the fox) -->
+      <g id="world" class="world">
 
-      <!-- pine trees -->
+      <!-- hills (extended past edges so camera panning never shows a gap) -->
+      <path d="M-700 630 Q -420 510 -180 610 T 220 570 Q 460 515 700 605 T 1180 545 Q 1420 615 1680 585 T 2300 625 L2300 900 L-700 900 Z" fill="url(#hillFar)"/>
+      <path d="M-700 695 Q -380 605 -120 688 T 320 650 Q 560 600 820 684 T 1320 615 Q 1600 690 1900 645 T 2300 688 L2300 900 L-700 900 Z" fill="#241b45"/>
+
+      <!-- pine trees (outer trees for desktop + mid-ground trees visible on mobile and along the fox path) -->
       <g class="trees">
         <g transform="translate(150 700) scale(1.05)">
           <rect x="-9" y="-40" width="18" height="50" rx="6" fill="#4a2f4d"/>
@@ -132,6 +158,33 @@
           <path d="M0 -190 L52 -92 L-52 -92 Z" fill="#32737a"/>
           <path d="M0 -150 L62 -40 L-62 -40 Z" fill="#2c6668"/>
           <path d="M0 -190 L26 -140 L-26 -140 Z" fill="#eef4ff" opacity=".85"/>
+        </g>
+        <g transform="translate(465 752) scale(.8)">
+          <rect x="-9" y="-40" width="18" height="90" rx="6" fill="#4a2f4d"/>
+          <path d="M0 -190 L52 -92 L-52 -92 Z" fill="#2b6465"/>
+          <path d="M0 -150 L62 -40 L-62 -40 Z" fill="#25575a"/>
+          <path d="M0 -190 L26 -140 L-26 -140 Z" fill="#eef4ff" opacity=".88"/>
+          <path d="M0 -150 L30 -96 L-30 -96 Z" fill="#eef4ff" opacity=".72"/>
+        </g>
+        <g transform="translate(625 756) scale(.72)">
+          <rect x="-9" y="-40" width="18" height="90" rx="6" fill="#4a2f4d"/>
+          <path d="M0 -190 L52 -92 L-52 -92 Z" fill="#32737a"/>
+          <path d="M0 -150 L62 -40 L-62 -40 Z" fill="#2b6466"/>
+          <path d="M0 -190 L26 -140 L-26 -140 Z" fill="#eef4ff" opacity=".88"/>
+          <path d="M0 -150 L30 -96 L-30 -96 Z" fill="#eef4ff" opacity=".7"/>
+        </g>
+        <g transform="translate(975 752) scale(.92)">
+          <rect x="-9" y="-40" width="18" height="90" rx="6" fill="#4a2f4d"/>
+          <path d="M0 -190 L52 -92 L-52 -92 Z" fill="#2f6b6a"/>
+          <path d="M0 -150 L62 -40 L-62 -40 Z" fill="#2a5f61"/>
+          <path d="M0 -190 L26 -140 L-26 -140 Z" fill="#eef4ff" opacity=".9"/>
+          <path d="M0 -150 L30 -96 L-30 -96 Z" fill="#eef4ff" opacity=".74"/>
+        </g>
+        <g transform="translate(1140 756) scale(.74)">
+          <rect x="-9" y="-40" width="18" height="90" rx="6" fill="#4a2f4d"/>
+          <path d="M0 -190 L52 -92 L-52 -92 Z" fill="#32737a"/>
+          <path d="M0 -150 L62 -40 L-62 -40 Z" fill="#2c6668"/>
+          <path d="M0 -190 L26 -140 L-26 -140 Z" fill="#eef4ff" opacity=".86"/>
         </g>
         <g transform="translate(1390 706) scale(1.1)">
           <rect x="-9" y="-40" width="18" height="50" rx="6" fill="#4a2f4d"/>
@@ -147,9 +200,12 @@
         </g>
       </g>
 
-      <!-- snow ground -->
-      <path d="M0 800 Q 200 764 430 792 T 900 786 Q 1200 764 1600 796 L1600 900 L0 900 Z" fill="url(#snowGround)"/>
+      <!-- snow ground (extended past edges so camera panning never shows a gap) -->
+      <path d="M-700 792 Q -460 760 -200 790 T 240 778 Q 480 762 720 790 T 1180 772 Q 1460 762 1760 792 T 2300 784 L2300 900 L-700 900 Z" fill="url(#snowGround)"/>
+      <path d="M-700 822 Q -360 792 -20 826 T 660 818 Q 1020 794 1380 826 T 2300 814 L2300 900 L-700 900 Z" fill="#eef4ff" opacity=".55"/>
       <ellipse cx="800" cy="806" rx="220" ry="26" fill="#b9c8e8" opacity=".55"/>
+      <ellipse cx="380" cy="828" rx="180" ry="20" fill="#c9d6f0" opacity=".4"/>
+      <ellipse cx="1010" cy="834" rx="150" ry="18" fill="#c9d6f0" opacity=".38"/>
 
       <!-- ===== gift box ===== -->
       <g transform="translate(800 800)">
@@ -262,6 +318,7 @@
         <circle cx="700" cy="700" r="3.4" class="sp s3"/>
         <circle cx="930" cy="720" r="4.6" class="sp s4"/>
       </g>
+      </g><!-- /#world -->
     </svg>
 
     <div class="snow" id="snow"></div>
