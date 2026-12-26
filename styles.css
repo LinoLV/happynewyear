@@ -541,11 +541,11 @@ html, body {
 
 .wish-from {
   margin: clamp(10px, 2vw, 24px) 0 0;
-  font-family: 'Dancing Script', 'Brush Script MT', cursive;
-  font-weight: 700;
-  font-size: clamp(30px, 5.8vw, 76px);
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(26px, 5vw, 64px);
   color: #72EFDD;
-  letter-spacing: .02em;
+  letter-spacing: .05em;
   text-shadow: 0 2px 0 rgba(60, 28, 2, .85), 0 0 26px rgba(255, 196, 86, .45);
   overflow-wrap: anywhere;
   opacity: 0;
@@ -657,6 +657,44 @@ html, body {
 }
 
 .replay svg { width: 18px; height: 18px; fill: currentColor; }
+
+/* buy me a coffee: small dark glass button with the cup icon */
+.coffee {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(13px, 1.35vw, 16px);
+  color: #eef3ff;
+  text-decoration: none;
+  border: 2px solid rgba(255, 221, 0, .55);
+  border-radius: 999px;
+  padding: 9px 18px 9px 10px;
+  cursor: pointer;
+  background: rgba(14, 19, 40, .62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, .35);
+  transition: transform .15s ease, background .15s ease, border-color .15s ease;
+}
+
+.coffee-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: #ffdd00;
+  flex-shrink: 0;
+}
+
+.coffee:hover {
+  transform: translateY(-2px);
+  background: rgba(28, 36, 72, .78);
+  border-color: rgba(255, 236, 120, .9);
+}
+
+.coffee:active { transform: translateY(1px); }
 .replay:hover { transform: translateY(-2px); background: rgba(30, 40, 74, .8); border-color: rgba(220, 234, 255, .7); }
 .replay:active { transform: translateY(1px); }
 
@@ -786,6 +824,8 @@ html, body {
   .cta-row { gap: 10px; bottom: max(18px, 3vh); }
   .cta { padding: 13px 24px; }
   .replay { padding: 11px 20px 11px 17px; }
+  .coffee { padding: 8px 15px 8px 9px; font-size: 13px; }
+  .coffee-icon { width: 21px; height: 21px; }
 }
 
 /* ---------- reduced motion ---------- */

@@ -1259,7 +1259,7 @@
     result.hidden = false;
     linkOut.focus();
     linkOut.select();
-    copyBtn.textContent = 'Copy link';
+    copyBtn.textContent = 'Share link';
   });
 
   document.getElementById('backBtn').addEventListener('click', function () {
@@ -1273,19 +1273,41 @@
     window.open(linkOut.value, '_blank', 'noopener');
   });
 
+  /* share the link on phones, copy it on other devices */
   copyBtn.addEventListener('click', function () {
     var text = linkOut.value;
-    function done(ok) {
-      copyBtn.textContent = ok ? 'Copied!' : 'Select and copy';
-      setTimeout(function () { copyBtn.textContent = 'Copy link'; }, 1800);
+    var labelTimer = null;
+
+    function flash(word) {
+      copyBtn.textContent = word;
+      if (labelTimer) clearTimeout(labelTimer);
+      labelTimer = setTimeout(function () {
+        copyBtn.textContent = 'Share link';
+        labelTimer = null;
+      }, 1800);
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
-    } else {
+
+    function copyLink() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          flash('Link Copied!');
+        }, function () {
+          linkOut.select();
+        });
+        return;
+      }
       linkOut.select();
       var ok = false;
       try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      done(ok);
+      if (ok) flash('Link Copied!');
+    }
+
+    /* start the copy in the same tap, then open the share menu */
+    copyLink();
+    if (navigator.share) {
+      try {
+        navigator.share({ title: 'Happy New Year', url: text }).catch(function () { /* user closed the menu */ });
+      } catch (e) { /* no share menu */ }
     }
   });
 
