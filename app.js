@@ -93,6 +93,7 @@
   var result = document.getElementById('result');
   var linkOut = document.getElementById('linkOut');
   var copyBtn = document.getElementById('copyBtn');
+  var soundHint = document.getElementById('soundHint');
 
   document.title = recipient ? 'Happy New Year from ' + recipient : 'Happy New Year';
 
@@ -119,7 +120,7 @@
     snow.appendChild(fragment);
   }());
 
-  /* ---------- fireworks ---------- */
+  /* ---------- fireworks in the sky before the dive ---------- */
   (function makeFireworks() {
     var layer = document.getElementById('fireworks');
     var spots = [
@@ -150,33 +151,86 @@
   function getAudio() {
     if (!AudioCtor) return null;
     if (!audioCtx) {
-      try { audioCtx = new AudioCtor(); } catch (e) { return null; }
+      try {
+        audioCtx = new AudioCtor();
+      } catch (e) {
+        try { audioCtx = new AudioCtor(); } catch (e2) { return null; }
+      }
+      if (audioCtx && audioCtx.addEventListener) {
+        audioCtx.addEventListener('statechange', function () {
+          if (audioCtx.state === 'running') { flushSounds(); }
+        });
+      }
     }
-    if (audioCtx.state === 'suspended') {
+    if (audioCtx && audioCtx.state !== 'running') {
       try { audioCtx.resume(); } catch (e) { /* ignore */ }
     }
     return audioCtx;
   }
 
   function isRunning(ctx) {
-    return ctx && ctx.state === 'running';
+    return !!ctx && ctx.state === 'running';
   }
 
-  var soundReady = false;
+  /* a few browsers stay silent until they play one empty buffer */
+  function primeAudio(ctx) {
+    try {
+      var buffer = ctx.createBuffer(1, 1, 22050);
+      var source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.start(0);
+    } catch (e) { /* ignore */ }
+  }
 
-  /* the browser needs one tap before it lets a page make sound */
+  /* sounds asked for before the first tap wait here */
+  var pendingSounds = [];
+
+  function withAudio(make) {
+    var ctx = getAudio();
+    if (!ctx) return;
+    if (isRunning(ctx)) {
+      try { make(ctx); } catch (e) { /* ignore */ }
+      return;
+    }
+    pendingSounds.push({ make: make, at: Date.now() });
+    if (pendingSounds.length > 8) pendingSounds.shift();
+  }
+
+  function flushSounds() {
+    var ctx = getAudio();
+    if (!isRunning(ctx)) return;
+    if (soundHint) soundHint.hidden = true;
+    var now = Date.now();
+    var list = pendingSounds;
+    pendingSounds = [];
+    list.forEach(function (item) {
+      if (now - item.at > 900) return; // too old to be useful, skip it
+      try { item.make(ctx); } catch (e) { /* ignore */ }
+    });
+    startMusic();
+  }
+
+  /* one tap is enough to let the page make sound */
   function unlockAudio() {
     var ctx = getAudio();
     if (!ctx) return;
-    if (isRunning(ctx)) { soundReady = true; return; }
-    ctx.resume().then(function () {
-      soundReady = isRunning(ctx);
-    }).catch(function () { /* ignore */ });
+    primeAudio(ctx);
+    if (isRunning(ctx)) { flushSounds(); return; }
+    ctx.resume().then(flushSounds).catch(function () { /* ignore */ });
   }
 
-  ['pointerdown', 'keydown', 'touchstart'].forEach(function (type) {
+  ['pointerdown', 'click', 'keydown', 'touchstart'].forEach(function (type) {
     window.addEventListener(type, unlockAudio, { passive: true });
   });
+
+  if (soundHint) {
+    soundHint.addEventListener('click', function () {
+      unlockAudio();
+      soundHint.hidden = true;
+    });
+    if (!AudioCtor) soundHint.hidden = true;
+  }
 
   function noise(ctx, seconds) {
     var length = Math.floor(ctx.sampleRate * seconds);
@@ -188,179 +242,323 @@
     return buffer;
   }
 
-  /* heavy thud when the box hits the snow */
-  function playThud() {
-    var ctx = soundReady ? getAudio() : null;
-    if (!isRunning(ctx)) return;
-    var t = ctx.currentTime;
+  /* ---------- soft music, no words ---------- */
+  var CHORDS = [
+    [261.63, 329.63, 392.00, 493.88], // C maj7
+    [220.00, 261.63, 329.63, 392.00], // A min7
+    [174.61, 220.00, 349.23, 440.00], // F maj7
+    [196.00, 246.94, 293.66, 392.00]  // G
+  ];
+  var beat = 0.36;
+  var music = { gain: null, timer: null, next: 0, step: 0 };
+
+  function musicStep(ctx) {
+    var chord = CHORDS[Math.floor(music.step / 6) % CHORDS.length];
+    var pattern = [0, 2, 1, 3, 2, 1];
+    var pos = music.step % 6;
+    var when = music.next;
 
     var osc = ctx.createOscillator();
     var gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(170, t);
-    osc.frequency.exponentialRampToValueAtTime(44, t + 0.3);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.85, t + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.55);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(chord[pattern[pos]], when);
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.exponentialRampToValueAtTime(0.18, when + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + 1.4);
+    osc.connect(gain).connect(music.gain);
+    osc.start(when);
+    osc.stop(when + 1.5);
 
-    var src = ctx.createBufferSource();
-    src.buffer = noise(ctx, 0.4);
-    var filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1600, t);
-    filter.frequency.exponentialRampToValueAtTime(240, t + 0.35);
-    var nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(0.34, t);
-    nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
-    src.connect(filter).connect(nGain).connect(ctx.destination);
-    src.start(t);
-    src.stop(t + 0.45);
+    if (pos === 0) {
+      var bass = ctx.createOscillator();
+      var bassGain = ctx.createGain();
+      bass.type = 'sine';
+      bass.frequency.setValueAtTime(chord[0] / 2, when);
+      bassGain.gain.setValueAtTime(0.0001, when);
+      bassGain.gain.exponentialRampToValueAtTime(0.2, when + 0.3);
+      bassGain.gain.exponentialRampToValueAtTime(0.0001, when + 2.1);
+      bass.connect(bassGain).connect(music.gain);
+      bass.start(when);
+      bass.stop(when + 2.2);
+    }
+
+    music.step += 1;
+    music.next += beat;
+  }
+
+  function musicLoop() {
+    var ctx = getAudio();
+    if (!isRunning(ctx) || !music.gain) return;
+    if (music.next < ctx.currentTime - 0.4) music.next = ctx.currentTime + 0.05;
+    var guard = 0;
+    while (music.next < ctx.currentTime + 0.6 && guard < 8) {
+      musicStep(ctx);
+      guard += 1;
+    }
+  }
+
+  function startMusic() {
+    var ctx = getAudio();
+    if (!isRunning(ctx)) return;
+    if (!music.gain) {
+      music.gain = ctx.createGain();
+      music.gain.gain.value = 0.0001;
+      music.gain.connect(ctx.destination);
+      music.next = ctx.currentTime + 0.1;
+      music.step = 0;
+    }
+    try { music.gain.gain.setTargetAtTime(0.4, ctx.currentTime, 1.4); } catch (e) { /* ignore */ }
+    if (!music.timer) music.timer = setInterval(musicLoop, 200);
+  }
+
+  /* heavy thud when the box hits the snow */
+  function playThud() {
+    withAudio(function (ctx) {
+      var t = ctx.currentTime;
+
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(170, t);
+      osc.frequency.exponentialRampToValueAtTime(44, t + 0.3);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.85, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.55);
+
+      var src = ctx.createBufferSource();
+      src.buffer = noise(ctx, 0.4);
+      var filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1600, t);
+      filter.frequency.exponentialRampToValueAtTime(240, t + 0.35);
+      var nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.34, t);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      src.connect(filter).connect(nGain).connect(ctx.destination);
+      src.start(t);
+      src.stop(t + 0.45);
+    });
   }
 
   /* bright pop and shimmer when the fox opens the box */
   function playOpen() {
-    var ctx = soundReady ? getAudio() : null;
-    if (!isRunning(ctx)) return;
-    var t = ctx.currentTime;
+    withAudio(function (ctx) {
+      var t = ctx.currentTime;
 
-    // lid pop
-    var pop = ctx.createOscillator();
-    var popGain = ctx.createGain();
-    pop.type = 'triangle';
-    pop.frequency.setValueAtTime(520, t);
-    pop.frequency.exponentialRampToValueAtTime(1500, t + 0.12);
-    popGain.gain.setValueAtTime(0.0001, t);
-    popGain.gain.exponentialRampToValueAtTime(0.5, t + 0.01);
-    popGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-    pop.connect(popGain).connect(ctx.destination);
-    pop.start(t);
-    pop.stop(t + 0.3);
+      // lid pop
+      var pop = ctx.createOscillator();
+      var popGain = ctx.createGain();
+      pop.type = 'triangle';
+      pop.frequency.setValueAtTime(520, t);
+      pop.frequency.exponentialRampToValueAtTime(1500, t + 0.12);
+      popGain.gain.setValueAtTime(0.0001, t);
+      popGain.gain.exponentialRampToValueAtTime(0.5, t + 0.01);
+      popGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      pop.connect(popGain).connect(ctx.destination);
+      pop.start(t);
+      pop.stop(t + 0.3);
 
-    // airy whoosh
-    var src = ctx.createBufferSource();
-    src.buffer = noise(ctx, 0.5);
-    var filter = ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.setValueAtTime(500, t);
-    filter.frequency.exponentialRampToValueAtTime(3200, t + 0.4);
-    var nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(0.0001, t);
-    nGain.gain.exponentialRampToValueAtTime(0.22, t + 0.12);
-    nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-    src.connect(filter).connect(nGain).connect(ctx.destination);
-    src.start(t);
-    src.stop(t + 0.5);
+      // airy whoosh
+      var src = ctx.createBufferSource();
+      src.buffer = noise(ctx, 0.5);
+      var filter = ctx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(500, t);
+      filter.frequency.exponentialRampToValueAtTime(3200, t + 0.4);
+      var nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.0001, t);
+      nGain.gain.exponentialRampToValueAtTime(0.22, t + 0.12);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      src.connect(filter).connect(nGain).connect(ctx.destination);
+      src.start(t);
+      src.stop(t + 0.5);
 
-    // magic shimmer
-    [1046.5, 1318.5, 1568, 2093].forEach(function (freq, index) {
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t + index * 0.06);
-      gain.gain.setValueAtTime(0.0001, t + index * 0.06);
-      gain.gain.exponentialRampToValueAtTime(0.13, t + index * 0.06 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + index * 0.06 + 1.1);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t + index * 0.06);
-      osc.stop(t + index * 0.06 + 1.2);
+      // magic shimmer
+      [1046.5, 1318.5, 1568, 2093].forEach(function (freq, index) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t + index * 0.06);
+        gain.gain.setValueAtTime(0.0001, t + index * 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.13, t + index * 0.06 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + index * 0.06 + 1.1);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t + index * 0.06);
+        osc.stop(t + index * 0.06 + 1.2);
+      });
     });
   }
 
   /* soft chime when the wish starts to be written */
   function playWish() {
-    var ctx = soundReady ? getAudio() : null;
-    if (!isRunning(ctx)) return;
-    var t = ctx.currentTime;
-    [392, 523.25, 659.25, 783.99, 1046.5].forEach(function (freq, index) {
-      var start = t + index * 0.11;
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.16, start + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.4);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 1.5);
+    withAudio(function (ctx) {
+      var t = ctx.currentTime;
+      [392, 523.25, 659.25, 783.99, 1046.5].forEach(function (freq, index) {
+        var start = t + index * 0.11;
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.16, start + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.4);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 1.5);
+      });
     });
   }
 
   /* a firework pop and a short crackle */
   function playFirework() {
-    var ctx = soundReady ? getAudio() : null;
-    if (!isRunning(ctx)) return;
-    var t = ctx.currentTime + Math.random() * 0.08;
+    withAudio(function (ctx) {
+      var t = ctx.currentTime + Math.random() * 0.08;
 
-    var boom = ctx.createOscillator();
-    var boomGain = ctx.createGain();
-    boom.type = 'sine';
-    boom.frequency.setValueAtTime(210, t);
-    boom.frequency.exponentialRampToValueAtTime(58, t + 0.26);
-    boomGain.gain.setValueAtTime(0.0001, t);
-    boomGain.gain.exponentialRampToValueAtTime(0.22, t + 0.008);
-    boomGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
-    boom.connect(boomGain).connect(ctx.destination);
-    boom.start(t);
-    boom.stop(t + 0.42);
+      var boom = ctx.createOscillator();
+      var boomGain = ctx.createGain();
+      boom.type = 'sine';
+      boom.frequency.setValueAtTime(210, t);
+      boom.frequency.exponentialRampToValueAtTime(58, t + 0.26);
+      boomGain.gain.setValueAtTime(0.0001, t);
+      boomGain.gain.exponentialRampToValueAtTime(0.22, t + 0.008);
+      boomGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      boom.connect(boomGain).connect(ctx.destination);
+      boom.start(t);
+      boom.stop(t + 0.42);
 
-    var src = ctx.createBufferSource();
-    src.buffer = noise(ctx, 0.75);
-    var band = ctx.createBiquadFilter();
-    band.type = 'bandpass';
-    band.frequency.setValueAtTime(2600, t);
-    band.frequency.exponentialRampToValueAtTime(1400, t + 0.6);
-    band.Q.value = 1.1;
-    var crackle = ctx.createGain();
-    crackle.gain.setValueAtTime(0.0001, t);
-    crackle.gain.exponentialRampToValueAtTime(0.13, t + 0.03);
-    crackle.gain.exponentialRampToValueAtTime(0.0001, t + 0.72);
-    src.connect(band).connect(crackle).connect(ctx.destination);
-    src.start(t);
-    src.stop(t + 0.75);
+      var src = ctx.createBufferSource();
+      src.buffer = noise(ctx, 0.75);
+      var band = ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.setValueAtTime(2600, t);
+      band.frequency.exponentialRampToValueAtTime(1400, t + 0.6);
+      band.Q.value = 1.1;
+      var crackle = ctx.createGain();
+      crackle.gain.setValueAtTime(0.0001, t);
+      crackle.gain.exponentialRampToValueAtTime(0.13, t + 0.03);
+      crackle.gain.exponentialRampToValueAtTime(0.0001, t + 0.72);
+      src.connect(band).connect(crackle).connect(ctx.destination);
+      src.start(t);
+      src.stop(t + 0.75);
+    });
   }
 
-  /* ---------- fireworks on the wish screen ---------- */
-  var wishFireworks = document.getElementById('wishFireworks');
-  var fireworksMade = false;
-  var fireTimer = null;
-  var WISH_COLORS = ['#ffd166', '#ff9db1', '#9fe3ff', '#c6a4ff', '#ffffff', '#a8ffd0'];
+  /* ---------- fireworks on the wish screen (canvas, works everywhere) ---------- */
+  var fwCanvas = document.getElementById('wishFireworks');
+  var fwCtx = (fwCanvas && fwCanvas.getContext) ? fwCanvas.getContext('2d') : null;
+  var FW_COLORS = ['#ffd166', '#ff9db1', '#9fe3ff', '#c6a4ff', '#ffffff', '#a8ffd0'];
+  var fwParts = [];
+  var fwRAF = null;
+  var fwLast = 0;
+  var fwSpawn = 0;
+  var fwW = 0;
+  var fwH = 0;
+  var fwDpr = 1;
 
-  function makeWishFireworks() {
-    if (fireworksMade || !wishFireworks) return;
-    fireworksMade = true;
-    var fragment = document.createDocumentFragment();
-    for (var b = 0; b < 8; b++) {
-      var burst = document.createElement('div');
-      burst.className = 'wburst';
-      burst.style.left = (6 + Math.random() * 88).toFixed(1) + '%';
-      burst.style.top = (10 + Math.random() * 66).toFixed(1) + '%';
-      burst.style.color = WISH_COLORS[b % WISH_COLORS.length];
-      burst.style.setProperty('--delay', (b * 0.42 + Math.random() * 0.35).toFixed(2) + 's');
+  function sizeFireworks() {
+    if (!fwCanvas || !fwCtx) return;
+    var rect = fwCanvas.getBoundingClientRect();
+    fwDpr = Math.min(window.devicePixelRatio || 1, 2);
+    fwW = Math.max(1, Math.round(rect.width));
+    fwH = Math.max(1, Math.round(rect.height));
+    fwCanvas.width = Math.round(fwW * fwDpr);
+    fwCanvas.height = Math.round(fwH * fwDpr);
+    fwCtx.setTransform(fwDpr, 0, 0, fwDpr, 0, 0);
+  }
 
-      var count = 12 + Math.floor(Math.random() * 6);
-      var reach = 100 + Math.random() * 90;
-      for (var i = 0; i < count; i++) {
-        var spark = document.createElement('i');
-        spark.className = 'spark';
-        spark.style.setProperty('--a', (i * (360 / count) + Math.random() * 7).toFixed(1) + 'deg');
-        spark.style.setProperty('--r', (reach * (0.7 + Math.random() * 0.5)).toFixed(0) + 'px');
-        burst.appendChild(spark);
-      }
-      fragment.appendChild(burst);
+  function addBurst(x, y) {
+    var color = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+    var count = 42 + Math.floor(Math.random() * 16);
+    var power = Math.min(fwW, fwH) * (0.14 + Math.random() * 0.1);
+    for (var i = 0; i < count; i++) {
+      var angle = (Math.PI * 2 * i) / count + Math.random() * 0.28;
+      var speed = power * (0.6 + Math.random() * 0.55);
+      fwParts.push({
+        x: x, y: y, px: x, py: y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1,
+        decay: 0.012 + Math.random() * 0.013,
+        color: color,
+        size: 1.5 + Math.random() * 1.7
+      });
     }
-    wishFireworks.appendChild(fragment);
+    playFirework();
   }
+
+  function fwFrame(now) {
+    if (!fwCtx) return;
+    if (!fwLast) fwLast = now;
+    var dt = Math.min((now - fwLast) / 1000, 0.05);
+    fwLast = now;
+
+    fwCtx.clearRect(0, 0, fwW, fwH);
+    fwCtx.globalCompositeOperation = 'lighter';
+    fwCtx.lineCap = 'round';
+
+    for (var i = fwParts.length - 1; i >= 0; i--) {
+      var p = fwParts[i];
+      p.px = p.x;
+      p.py = p.y;
+      p.vy += 95 * dt;
+      p.vx *= 0.986;
+      p.vy *= 0.989;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= p.decay;
+      if (p.life <= 0) {
+        fwParts.splice(i, 1);
+        continue;
+      }
+      fwCtx.globalAlpha = Math.max(0, p.life);
+      fwCtx.strokeStyle = p.color;
+      fwCtx.lineWidth = p.size;
+      fwCtx.beginPath();
+      fwCtx.moveTo(p.px, p.py);
+      fwCtx.lineTo(p.x, p.y);
+      fwCtx.stroke();
+    }
+
+    fwCtx.globalAlpha = 1;
+    fwCtx.globalCompositeOperation = 'source-over';
+
+    if (now > fwSpawn && fwParts.length < 420) {
+      addBurst(fwW * (0.12 + Math.random() * 0.76), fwH * (0.1 + Math.random() * 0.45));
+      fwSpawn = now + 650 + Math.random() * 900;
+    }
+
+    fwRAF = requestAnimationFrame(fwFrame);
+  }
+
+  function startFireworks() {
+    if (!fwCtx) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    sizeFireworks();
+    fwParts = [];
+    fwLast = 0;
+    fwSpawn = performance.now() + 420;
+    addBurst(fwW * 0.32, fwH * 0.28);
+    addBurst(fwW * 0.7, fwH * 0.2);
+    if (!fwRAF) fwRAF = requestAnimationFrame(fwFrame);
+  }
+
+  function stopFireworks() {
+    if (fwRAF) { cancelAnimationFrame(fwRAF); fwRAF = null; }
+    fwParts = [];
+    fwLast = 0;
+    if (fwCtx) fwCtx.clearRect(0, 0, fwW, fwH);
+  }
+
+  window.addEventListener('resize', function () {
+    if (fwRAF) sizeFireworks();
+  });
 
   function startWishShow() {
-    makeWishFireworks();
     wish.classList.add('revealed');
     playWish();
-    if (fireTimer) clearInterval(fireTimer);
-    fireTimer = setInterval(playFirework, 1500);
   }
 
   /* ---------- the little movie ---------- */
@@ -396,7 +594,7 @@
     inside.classList.remove('dive');
     wish.classList.remove('revealed');
     ctaRow.classList.remove('show');
-    if (fireTimer) { clearInterval(fireTimer); fireTimer = null; }
+    stopFireworks();
     void gift.offsetWidth; // make the browser forget the old animations
   }
 
@@ -443,7 +641,10 @@
     // the dark box mouth fills the screen, then the wish room fades in
     later(5900, function () { inside.classList.add('dive'); });
 
-    later(6450, startWishShow);
+    later(6450, function () {
+      startWishShow();
+      startFireworks();
+    });
 
     later(8200, function () { ctaRow.classList.add('show'); });
   }

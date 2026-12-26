@@ -69,6 +69,28 @@ html, body {
   box-shadow: 0 2px 6px rgba(90, 50, 0, .35);
 }
 
+/* ---------- sound hint ---------- */
+.sound-hint {
+  position: fixed;
+  top: max(14px, 2.2vh);
+  right: max(14px, 2.2vw);
+  z-index: 40;
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(12px, 1.3vw, 14px);
+  color: #ffe9b8;
+  border: 1px solid rgba(255, 225, 160, .55);
+  border-radius: 999px;
+  padding: 9px 16px;
+  background: rgba(14, 19, 40, .62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .35);
+  cursor: pointer;
+}
+
+.sound-hint[hidden] { display: none; }
+
 /* ---------- landscape scene ---------- */
 .scene {
   position: absolute;
@@ -234,9 +256,6 @@ html, body {
 
 #gift .box-inner-glow { transition: opacity .55s ease; }
 #gift.open .box-inner-glow { opacity: 1; }
-
-#gift .box-light { transition: opacity .6s ease; }
-#gift.open .box-light { opacity: .5; }
 
 .box-beam {
   opacity: 0;
@@ -470,48 +489,11 @@ html, body {
 .wish-fireworks {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  display: block;
   pointer-events: none;
   z-index: 1;
-}
-
-.wburst {
-  position: absolute;
-  width: 0;
-  height: 0;
-  color: #ffd166;
-  animation: burstFlash 2.8s ease-out infinite;
-  animation-delay: var(--delay, 0s);
-}
-
-.wburst .spark {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 9px currentColor, 0 0 18px currentColor;
-  opacity: 0;
-  transform: rotate(var(--a, 0deg)) translateY(0) scale(.3);
-  animation: sparkFly 2.8s cubic-bezier(.15, .7, .35, 1) infinite;
-  animation-delay: var(--delay, 0s);
-}
-
-@keyframes sparkFly {
-  0% { opacity: 0; transform: rotate(var(--a, 0deg)) translateY(0) scale(.35); }
-  7% { opacity: 1; transform: rotate(var(--a, 0deg)) translateY(calc(var(--r, 120px) * -.16)) scale(1); }
-  55% { opacity: .95; transform: rotate(var(--a, 0deg)) translateY(calc(var(--r, 120px) * -.9)) scale(.85); }
-  100% { opacity: 0; transform: rotate(var(--a, 0deg)) translateY(calc(var(--r, 120px) * -1.2)) scale(.2); }
-}
-
-@keyframes burstFlash {
-  0%, 5% { opacity: 0; }
-  8% { opacity: 1; }
-  30% { opacity: .85; }
-  60%, 100% { opacity: 0; }
 }
 
 /* ---------- call to action ---------- */
@@ -710,7 +692,6 @@ html, body {
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .scene, .inside, .wish-title, .wish-from, .wish-ink,
-  .wburst, .wburst .spark,
   .cta-row, .inside-glow, .cloud, .stars circle, .snow i, .burst i,
   .leg-back, .leg-front, .leg-far-back, .leg-far-front, .tail, .arm,
   .sparkles.on .sp, .fox.open, #gift.drop, #gift.land .gift-body-group,
