@@ -542,8 +542,8 @@ html, body {
 .wish-from {
   margin: clamp(10px, 2vw, 24px) 0 0;
   font-family: 'Dancing Script', 'Brush Script MT', cursive;
-  font-weight: 600;
-  font-size: clamp(26px, 5vw, 64px);
+  font-weight: 700;
+  font-size: clamp(40px, 11vw, 150px);
   color: #72EFDD;
   letter-spacing: .05em;
   text-shadow: 0 2px 0 rgba(60, 28, 2, .85), 0 0 26px rgba(255, 196, 86, .45);
@@ -658,7 +658,6 @@ html, body {
 
 .replay svg { width: 18px; height: 18px; fill: currentColor; }
 
-/* buy me a coffee: small dark glass button with the cup icon */
 .coffee {
   display: inline-flex;
   align-items: center;
