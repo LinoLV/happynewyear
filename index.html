@@ -13,6 +13,8 @@
 </head>
 <body>
 
+<button class="sound-hint" id="soundHint" type="button">Tap for sound</button>
+
 <a class="more-games" href="https://linolv.github.io/" target="_blank" rel="noopener">
   <img src="icon.png" alt="" class="more-icon">
   <span>More games</span>
@@ -158,7 +160,6 @@
         <!-- light from inside the box -->
         <g class="box-beam">
           <path d="M-96 -170 L96 -170 L210 -560 L-210 -560 Z" fill="url(#beam)"/>
-          <ellipse cx="0" cy="-178" rx="126" ry="42" fill="url(#boxGlow)" opacity=".45" filter="url(#softGlow)"/>
         </g>
         <g class="gift-body-group">
           <g class="gift-body">
@@ -168,14 +169,11 @@
             <ellipse class="box-inner-glow" cx="0" cy="-176" rx="96" ry="26" fill="url(#boxGlow)" opacity="0"/>
             <rect x="-18" y="-166" width="36" height="166" fill="#ffd166"/>
             <rect x="-18" y="-166" width="12" height="166" fill="#ffe8a6" opacity=".8"/>
-            <ellipse class="box-light" cx="0" cy="-182" rx="120" ry="46" fill="url(#boxGlow)" opacity="0"/>
           </g>
           <g class="gift-lid" id="lid">
             <rect x="-118" y="-206" width="236" height="46" rx="16" fill="url(#boxLid)"/>
             <rect x="-18" y="-206" width="36" height="46" fill="#ffd166"/>
-            <path d="M-6 -206 C -34 -252 -84 -246 -78 -216 C -74 -196 -34 -202 -6 -206 Z" fill="#ffd166"/>
-            <path d="M6 -206 C 34 -252 84 -246 78 -216 C 74 -196 34 -202 6 -206 Z" fill="#ffd166"/>
-            <path d="M-15 -211 C -15 -224 -5 -228 0 -220 C 5 -228 15 -224 15 -211 C 15 -199 5 -195 0 -203 C -5 -195 -15 -199 -15 -211 Z" fill="#ffe8a6"/>
+            <rect x="-18" y="-206" width="12" height="46" fill="#ffe8a6" opacity=".8"/>
           </g>
         </g>
       </g>
@@ -269,7 +267,7 @@
 
   <div class="inside" id="inside">
     <div class="inside-glow"></div>
-    <div class="wish-fireworks" id="wishFireworks" aria-hidden="true"></div>
+    <canvas class="wish-fireworks" id="wishFireworks" aria-hidden="true"></canvas>
     <div class="wish" id="wish">
       <div class="wish-draw">
         <div class="wish-ink" id="wishInk">
@@ -296,7 +294,7 @@
     <form id="createForm" novalidate>
       <label for="nameInput">Your name</label>
       <input id="nameInput" name="name" type="text" maxlength="40" autocomplete="name"
-             placeholder="Type your name" required>
+             placeholder="eg.: Lino and family" required>
       <p class="hint" id="formHint">Your friends will see your name with the wish.</p>
       <button class="primary" type="submit">Create my link</button>
     </form>
