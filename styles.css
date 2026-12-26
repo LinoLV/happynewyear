@@ -541,7 +541,7 @@ html, body {
 
 .wish-from {
   margin: clamp(10px, 2vw, 24px) 0 0;
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Dancing Script', 'Brush Script MT', cursive;
   font-weight: 600;
   font-size: clamp(26px, 5vw, 64px);
   color: #72EFDD;
