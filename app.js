@@ -78,6 +78,7 @@
   /* ---------- elements ---------- */
   var scene = document.getElementById('scene');
   var world = document.getElementById('world');
+  var gate = document.getElementById('gate');
   var soundBtn = document.getElementById('soundBtn');
   var soundLabel = document.getElementById('soundLabel');
   var inside = document.getElementById('inside');
@@ -1296,5 +1297,27 @@
     play();
   });
 
-  play();
+  /* ---------- start gate ---------- */
+  /* the show waits for one click or tap, which also unlocks the sound */
+  function startFromGate() {
+    if (!gate || gate.hidden) return;
+    gate.classList.add('gone');
+    setTimeout(function () {
+      gate.hidden = true;
+      gate.classList.remove('gone');
+    }, 460);
+    if (gate.blur) gate.blur();
+    play();
+  }
+
+  if (gate) gate.addEventListener('click', startFromGate);
+
+  /* a link with a name plays at once; the plain page asks for a click first */
+  if (recipient) {
+    play();
+  } else if (gate) {
+    gate.hidden = false;
+  } else {
+    play();
+  }
 }());
