@@ -89,6 +89,10 @@
           <stop offset="0%" stop-color="#fffdf8"/>
           <stop offset="100%" stop-color="#ffe7d2"/>
         </linearGradient>
+        <clipPath id="boxFront" clipPathUnits="userSpaceOnUse">
+          <!-- the box front face, below the open mouth -->
+          <rect x="-104" y="-146" width="208" height="146" rx="14"/>
+        </clipPath>
         <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
           <feGaussianBlur stdDeviation="18"/>
         </filter>
@@ -220,8 +224,12 @@
             <rect x="-104" y="-166" width="208" height="166" rx="14" fill="url(#boxRed)"/>
             <rect x="-104" y="-166" width="208" height="40" rx="14" fill="#ffffff" opacity=".12"/>
             <ellipse class="box-mouth" cx="0" cy="-170" rx="104" ry="24" fill="#3a1522"/>
-            <rect x="-18" y="-166" width="36" height="166" fill="#ffd166"/>
-            <rect x="-18" y="-166" width="12" height="166" fill="#ffe8a6" opacity=".8"/>
+            <!-- gold tape: clipped to the front face so it never covers the opening -->
+            <g clip-path="url(#boxFront)">
+              <rect x="-18" y="-166" width="36" height="166" fill="#ffd166"/>
+              <rect x="-18" y="-166" width="12" height="166" fill="#ffe8a6" opacity=".8"/>
+              <path d="M-18 -148 l 36 6 l 0 8 l -36 -6 Z" fill="#e8a33d" opacity=".55"/>
+            </g>
           </g>
           <g class="gift-lid" id="lid">
             <g class="gift-bow">
@@ -283,9 +291,17 @@
 
         <!-- front leg reaching to the box (behind the head) -->
         <g class="arm">
-          <path d="M14 -134 C 58 -150 100 -138 126 -126"
-                fill="none" stroke="url(#fur)" stroke-width="26" stroke-linecap="round"/>
-          <ellipse cx="133" cy="-124" rx="17" ry="15" fill="url(#cream)"/>
+          <!-- shoulder, blends into the chest -->
+          <ellipse cx="44" cy="-122" rx="27" ry="25" fill="url(#fur)"/>
+          <!-- forearm: straight reach forward and slightly down to the box -->
+          <path d="M44 -122 C 82 -128 122 -120 150 -111"
+                fill="none" stroke="url(#fur)" stroke-width="28" stroke-linecap="round"/>
+          <path d="M70 -128 C 98 -130 124 -122 146 -114"
+                fill="none" stroke="#f7c39a" stroke-width="6" stroke-linecap="round" opacity=".35"/>
+          <!-- paw resting on the box -->
+          <ellipse cx="164" cy="-109" rx="21" ry="16" transform="rotate(-9 164 -109)" fill="url(#cream)"/>
+          <path d="M158 -120 q 6 4 13 1 M154 -104 q 7 5 14 2"
+                fill="none" stroke="#d79a63" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>
         </g>
 
         <!-- head -->

@@ -384,16 +384,18 @@ html, body {
 #gift.open .box-mouth { opacity: 1; }
 
 #lid.fly {
-  animation: lidFly 950ms cubic-bezier(.15, .8, .35, 1) forwards;
+  animation: lidFly 680ms cubic-bezier(.3, .7, .4, 1) forwards;
   transform-box: fill-box;
   transform-origin: 50% 90%;
 }
 
+/* the lid lifts off and tumbles to the right, then it is gone quickly,
+   so the tape never hangs in the air above the open box */
 @keyframes lidFly {
   0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
-  18% { transform: translate(-4px, -34px) rotate(3deg); }
-  45% { transform: translate(24px, -104px) rotate(-16deg); }
-  100% { transform: translate(150px, -250px) rotate(-58deg); opacity: 0; }
+  25% { transform: translate(6px, -30px) rotate(6deg); opacity: 1; }
+  70% { transform: translate(58px, -18px) rotate(-30deg); opacity: .75; }
+  100% { transform: translate(126px, 26px) rotate(-62deg); opacity: 0; }
 }
 
 /* ---------- fox ---------- */
@@ -449,11 +451,11 @@ html, body {
   50% { transform: rotate(8deg); }
 }
 
-.fox.open .arm { animation: tap 700ms ease-in-out 3; transform-origin: 12% 88%; }
+.fox.open .arm { animation: tap 700ms ease-in-out 3; transform-origin: 16% 45%; }
 
 @keyframes tap {
   0%, 100% { transform: translate(0, 0) rotate(0deg); }
-  45% { transform: translate(26px, -14px) rotate(9deg); }
+  45% { transform: translate(18px, -8px) rotate(6deg); }
 }
 
 .fox.open { animation: hop 900ms cubic-bezier(.3, .7, .3, 1) 1; }
