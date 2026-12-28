@@ -558,10 +558,10 @@ html, body {
   text-shadow: 0 2px 0 rgba(8, 44, 48, .9), 0 0 26px rgba(114, 239, 221, .45);
 }
 
-.wish-from[data-color="gold"],
-.preview-from[data-color="gold"] {
-  color: #ffe799;
-  text-shadow: 0 2px 0 rgba(60, 28, 2, .85), 0 0 26px rgba(255, 224, 128, .48);
+.wish-from[data-color="lime"],
+.preview-from[data-color="lime"] {
+  color: #b8ff6b;
+  text-shadow: 0 2px 0 rgba(22, 46, 6, .9), 0 0 26px rgba(184, 255, 107, .48);
 }
 
 .wish-from[data-color="rose"],
@@ -848,7 +848,7 @@ html, body {
 }
 
 .swatch-cyan { background: #72EFDD; }
-.swatch-gold { background: #ffe799; }
+.swatch-lime { background: #b8ff6b; }
 .swatch-rose { background: #ffb0c4; }
 .swatch-lavender { background: #d3b8ff; }
 

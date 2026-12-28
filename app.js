@@ -55,19 +55,19 @@
 
   /* ---------- wish-from colours ---------- */
   var DEFAULT_COLOR = 'cyan';
-  var COLOR_KEYS = ['cyan', 'gold', 'rose', 'lavender'];
+  var COLOR_KEYS = ['cyan', 'lime', 'rose', 'lavender'];
 
   function normalizeColor(value) {
     var c = String(value || '').trim().toLowerCase();
     return COLOR_KEYS.indexOf(c) >= 0 ? c : DEFAULT_COLOR;
   }
 
-  /* supports #(code)(lowercase color), e.g. #9M7P6G20cyan, or legacy #9M7P6G20 */
+  /* supports #(code)(lowercase color), e.g. #9M7P6G20lime, or legacy #9M7P6G20 */
   function splitCodeAndColor(rawCode) {
     var s = String(rawCode || '').trim();
-    var m = s.match(/^([0-9A-Za-z]+?)(?:[-_])?(cyan|gold|rose|lavender)$/);
+    var m = s.match(/^([0-9A-Za-z]+?)(?:[-_])?(cyan|lime|rose|lavender)$/);
     if (m && m[1]) return { code: m[1], color: m[2] };
-    var mSep = s.match(/^([0-9A-Za-z]+?)[-_](cyan|gold|rose|lavender)$/i);
+    var mSep = s.match(/^([0-9A-Za-z]+?)[-_](cyan|lime|rose|lavender)$/i);
     if (mSep && mSep[1]) return { code: mSep[1], color: mSep[2].toLowerCase() };
     return { code: s, color: DEFAULT_COLOR };
   }
@@ -524,7 +524,7 @@
     if (music.next < ctx.currentTime) music.next = ctx.currentTime + 0.08;
     try {
       music.gain.gain.cancelScheduledValues(ctx.currentTime);
-      music.gain.gain.setTargetAtTime(0.32, ctx.currentTime, 0.9);
+      music.gain.gain.setTargetAtTime(0.55, ctx.currentTime, 0.65);
     } catch (e) { /* ignore */ }
     if (!music.timer) music.timer = setInterval(musicLoop, 200);
     musicLoop();
