@@ -340,7 +340,7 @@
           <h1 class="wish-title" id="wishTitle">Happy New Year 2027</h1>
         </div>
       </div>
-      <p class="wish-from" id="wishFrom" hidden>from <span id="fromName"></span></p>
+      <p class="wish-from" id="wishFrom" data-color="cyan" hidden>from <span id="fromName"></span></p>
     </div>
   </div>
 
@@ -365,6 +365,38 @@
       <label for="nameInput">Your name</label>
       <input id="nameInput" name="name" type="text" maxlength="40" autocomplete="name"
              placeholder="eg.: Lino and family" required>
+
+      <div class="field-group">
+        <span class="field-label" id="colorLabel">Name colour</span>
+        <div class="color-picker" role="radiogroup" aria-labelledby="colorLabel">
+          <label class="color-opt">
+            <input type="radio" name="wishColor" value="cyan" checked>
+            <span class="swatch swatch-cyan" aria-hidden="true"></span>
+            <span class="color-name">Cyan</span>
+          </label>
+          <label class="color-opt">
+            <input type="radio" name="wishColor" value="gold">
+            <span class="swatch swatch-gold" aria-hidden="true"></span>
+            <span class="color-name">Light Gold</span>
+          </label>
+          <label class="color-opt">
+            <input type="radio" name="wishColor" value="rose">
+            <span class="swatch swatch-rose" aria-hidden="true"></span>
+            <span class="color-name">Rose</span>
+          </label>
+          <label class="color-opt">
+            <input type="radio" name="wishColor" value="lavender">
+            <span class="swatch swatch-lavender" aria-hidden="true"></span>
+            <span class="color-name">Lavender</span>
+          </label>
+        </div>
+
+        <div class="wish-preview" aria-hidden="true">
+          <div class="preview-title">Happy New Year 2027</div>
+          <div class="preview-from" id="previewFrom" data-color="cyan">from <span id="previewName">Your name</span></div>
+        </div>
+      </div>
+
       <p class="hint" id="formHint">Your friends will see your name with the wish.</p>
       <button class="primary" type="submit">Create my link</button>
     </form>

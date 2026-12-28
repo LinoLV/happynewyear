@@ -53,6 +53,25 @@
     return value.length > 0 && value.length <= 40 && /[\p{L}\p{N}]/u.test(value);
   }
 
+  /* ---------- wish-from colours ---------- */
+  var DEFAULT_COLOR = 'cyan';
+  var COLOR_KEYS = ['cyan', 'gold', 'rose', 'lavender'];
+
+  function normalizeColor(value) {
+    var c = String(value || '').trim().toLowerCase();
+    return COLOR_KEYS.indexOf(c) >= 0 ? c : DEFAULT_COLOR;
+  }
+
+  /* supports #(code)(lowercase color), e.g. #9M7P6G20cyan, or legacy #9M7P6G20 */
+  function splitCodeAndColor(rawCode) {
+    var s = String(rawCode || '').trim();
+    var m = s.match(/^([0-9A-Za-z]+?)(?:[-_])?(cyan|gold|rose|lavender)$/);
+    if (m && m[1]) return { code: m[1], color: m[2] };
+    var mSep = s.match(/^([0-9A-Za-z]+?)[-_](cyan|gold|rose|lavender)$/i);
+    if (mSep && mSep[1]) return { code: mSep[1], color: mSep[2].toLowerCase() };
+    return { code: s, color: DEFAULT_COLOR };
+  }
+
   /* ---------- which code is in the URL? ---------- */
   function readCode() {
     var hash = location.hash.replace(/^#\/?/, '').trim();
@@ -69,11 +88,22 @@
   }
 
   var recipient = '';
-  var raw = readCode();
-  if (raw) {
-    var decoded = cleanName(decodeName(raw));
-    if (isGoodName(decoded)) recipient = decoded;
+  var wishColor = DEFAULT_COLOR;
+
+  function parseWishFromUrl() {
+    recipient = '';
+    wishColor = DEFAULT_COLOR;
+    var raw = readCode();
+    if (!raw) return;
+    var parsed = splitCodeAndColor(raw);
+    var decoded = cleanName(decodeName(parsed.code));
+    if (isGoodName(decoded)) {
+      recipient = decoded;
+      wishColor = normalizeColor(parsed.color);
+    }
   }
+
+  parseWishFromUrl();
 
   /* ---------- elements ---------- */
   var scene = document.getElementById('scene');
@@ -92,6 +122,9 @@
   var modal = document.getElementById('modal');
   var form = document.getElementById('createForm');
   var nameInput = document.getElementById('nameInput');
+  var colorInputs = Array.prototype.slice.call(form.querySelectorAll('input[name="wishColor"]'));
+  var previewFrom = document.getElementById('previewFrom');
+  var previewName = document.getElementById('previewName');
   var formHint = document.getElementById('formHint');
   var result = document.getElementById('result');
   var linkOut = document.getElementById('linkOut');
@@ -120,12 +153,19 @@
     title.appendChild(fragment);
   }());
 
-  document.title = recipient ? 'Happy New Year from ' + recipient : 'Happy New Year';
-
-  if (recipient) {
-    fromName.textContent = recipient;
-    wishFrom.hidden = false;
+  function applyWishMeta() {
+    document.title = recipient ? 'Happy New Year from ' + recipient : 'Happy New Year';
+    wishFrom.setAttribute('data-color', wishColor);
+    if (recipient) {
+      fromName.textContent = recipient;
+      wishFrom.hidden = false;
+    } else {
+      fromName.textContent = '';
+      wishFrom.hidden = true;
+    }
   }
+
+  applyWishMeta();
 
   /* ---------- snow ---------- */
   (function makeSnow() {
@@ -1212,13 +1252,48 @@
     return location.origin + location.pathname.replace(/[^/]*$/, '');
   }
 
-  function buildLink(name) {
+  function buildLink(name, color) {
     var code = encodeName(name);
-    return { code: code, url: baseUrl() + code };
+    var safeColor = normalizeColor(color);
+    return { code: code, color: safeColor, url: baseUrl() + '#' + code + safeColor };
   }
 
   /* ---------- modal ---------- */
   var lastFocus = null;
+  var selectedColor = wishColor;
+
+  function getSelectedColor() {
+    for (var i = 0; i < colorInputs.length; i++) {
+      if (colorInputs[i].checked) return normalizeColor(colorInputs[i].value);
+    }
+    return DEFAULT_COLOR;
+  }
+
+  function setSelectedColor(color) {
+    var safe = normalizeColor(color);
+    selectedColor = safe;
+    colorInputs.forEach(function (input) {
+      input.checked = input.value === safe;
+    });
+    if (previewFrom) previewFrom.setAttribute('data-color', safe);
+  }
+
+  function updatePreview() {
+    var typed = cleanName(nameInput.value);
+    if (previewName) previewName.textContent = typed || 'Your name';
+    if (previewFrom) previewFrom.setAttribute('data-color', getSelectedColor());
+  }
+
+  colorInputs.forEach(function (input) {
+    input.addEventListener('change', function () {
+      if (input.checked) {
+        selectedColor = normalizeColor(input.value);
+        updatePreview();
+      }
+    });
+  });
+
+  nameInput.addEventListener('input', updatePreview);
 
   function openModal() {
     lastFocus = document.activeElement;
@@ -1227,6 +1302,8 @@
     result.hidden = true;
     formHint.classList.remove('error');
     formHint.textContent = 'Your friends will see your name with the wish.';
+    setSelectedColor(selectedColor);
+    updatePreview();
     setTimeout(function () { nameInput.focus(); }, 30);
   }
 
@@ -1253,7 +1330,9 @@
       nameInput.focus();
       return;
     }
-    var link = buildLink(name);
+    var color = getSelectedColor();
+    selectedColor = color;
+    var link = buildLink(name, color);
     linkOut.value = link.url;
     form.hidden = true;
     result.hidden = false;
@@ -1265,6 +1344,8 @@
   document.getElementById('backBtn').addEventListener('click', function () {
     result.hidden = true;
     form.hidden = false;
+    setSelectedColor(selectedColor);
+    updatePreview();
     nameInput.focus();
     nameInput.select();
   });
@@ -1309,6 +1390,12 @@
         navigator.share({ title: 'Happy New Year', url: text }).catch(function () { /* user closed the menu */ });
       } catch (e) { /* no share menu */ }
     }
+  });
+
+  window.addEventListener('hashchange', function () {
+    parseWishFromUrl();
+    applyWishMeta();
+    if (modal.hidden) selectedColor = wishColor;
   });
 
   document.getElementById('replayBtn').addEventListener('click', function () {
